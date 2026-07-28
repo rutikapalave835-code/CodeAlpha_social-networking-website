@@ -1,0 +1,358 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aether — Connect with the Cosmos</title>
+    <!-- Modern Typography: Outfit & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Glassmorphic Stylesheet -->
+    <link rel="stylesheet" href="{% static 'social_app/styles.css' %}">
+</head>
+<body>
+    <!-- CSRF Token for Ajax Requests -->
+    {% csrf_token %}
+
+    <div class="app-container">
+        
+        <!-- ================= SIDEBAR NAVIGATION ================= -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon"><i class="fa-solid fa-wind"></i></span>
+                    <span class="logo-text">aether</span>
+                </div>
+            </div>
+            
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" id="nav-feed" onclick="switchTab('feed')">
+                    <i class="fa-solid fa-house-chimney"></i>
+                    <span>Home Feed</span>
+                </a>
+                <a href="#" class="nav-item" id="nav-explore" onclick="switchTab('explore')">
+                    <i class="fa-solid fa-compass"></i>
+                    <span>Explore</span>
+                </a>
+                <a href="#" class="nav-item" id="nav-profile" onclick="switchTab('profile')">
+                    <i class="fa-solid fa-user"></i>
+                    <span>Profile</span>
+                </a>
+            </nav>
+
+            <button class="btn btn-primary btn-compose" id="compose-btn" onclick="openComposeModal()">
+                <i class="fa-solid fa-feather-pointed"></i>
+                <span>Share a Vibe</span>
+            </button>
+
+            <div class="sidebar-footer">
+                <!-- Logged In User Profile Summary -->
+                <div class="user-summary" id="sidebar-user-info" style="display: none;">
+                    <img src="" alt="Avatar" class="avatar user-avatar" id="sidebar-avatar">
+                    <div class="user-details">
+                        <h4 class="username" id="sidebar-username">Username</h4>
+                        <span class="handle" id="sidebar-handle">@username</span>
+                    </div>
+                    <button class="btn-logout" title="Logout" onclick="handleLogout()">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+                <!-- Not Logged In Auth Trigger -->
+                <div class="auth-trigger" id="sidebar-auth-btn">
+                    <button class="btn btn-outline w-full" onclick="showAuthModal('login')">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        <span>Sign In</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ================= MAIN CONTENT AREA ================= -->
+        <main class="main-content">
+            
+            <!-- Feed View -->
+            <section id="view-feed" class="content-view active">
+                <header class="view-header">
+                    <h2>Home Feed</h2>
+                    <div class="feed-tabs">
+                        <button class="feed-tab active" id="feed-tab-global" onclick="setFeedScope('global')">Global</button>
+                        <button class="feed-tab" id="feed-tab-following" onclick="setFeedScope('following')">Following</button>
+                    </div>
+                </header>
+                
+                <!-- Quick Post Creator -->
+                <div class="post-creator-card" id="feed-post-creator">
+                    <div class="card-body">
+                        <div class="creator-avatar-container">
+                            <img src="https://api.dicebear.com/7.x/adventurer/svg?seed=Guest" alt="Avatar" class="avatar user-avatar" id="creator-avatar">
+                        </div>
+                        <div class="creator-input-container">
+                            <textarea id="post-input-text" placeholder="What's happening in your universe?..." rows="3" oninput="autoResizeTextarea(this)"></textarea>
+                            
+                            <div class="image-input-wrapper" id="image-url-preview-container" style="display: none;">
+                                <div class="url-input-box">
+                                    <i class="fa-solid fa-image"></i>
+                                    <input type="url" id="post-image-url" placeholder="Paste image URL (optional)..." oninput="previewPostImage()">
+                                    <button class="btn-clear-image" onclick="clearImagePreview()"><i class="fa-solid fa-xmark"></i></button>
+                                </div>
+                                <div class="image-preview-box" id="image-preview-box" style="display: none;">
+                                    <img src="" id="image-preview-img" alt="Post Image Preview">
+                                </div>
+                            </div>
+
+                            <div class="creator-actions">
+                                <button class="btn-action-icon" title="Add Image URL" onclick="toggleImageUrlInput()">
+                                    <i class="fa-regular fa-image"></i>
+                                    <span>Image URL</span>
+                                </button>
+                                <button class="btn btn-primary" onclick="submitNewPost('post-input-text', 'post-image-url', 'feed')">Post</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feed Posts Container -->
+                <div class="posts-feed" id="posts-container">
+                    <!-- Posts will be dynamically loaded here -->
+                    <div class="loading-state">
+                        <div class="spinner"></div>
+                        <p>Aligning stars...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Profile View -->
+            <section id="view-profile" class="content-view">
+                <!-- Cover Banner -->
+                <div class="profile-cover"></div>
+                
+                <div class="profile-header-card">
+                    <div class="profile-meta-top">
+                        <img src="" alt="Avatar" class="profile-avatar user-avatar" id="profile-page-avatar">
+                        <div class="profile-actions-wrapper" id="profile-actions">
+                            <!-- Follow / Edit Profile buttons inject dynamically -->
+                        </div>
+                    </div>
+                    <div class="profile-info">
+                        <h2 class="profile-display-name" id="profile-page-display-name">Display Name</h2>
+                        <span class="profile-handle" id="profile-page-handle">@username</span>
+                        <p class="profile-bio" id="profile-page-bio">No bio written yet.</p>
+                        
+                        <div class="profile-meta-details">
+                            <span class="detail-item">
+                                <i class="fa-regular fa-calendar-days"></i>
+                                <span id="profile-page-join-date">Joined July 2026</span>
+                            </span>
+                        </div>
+
+                        <div class="profile-stats">
+                            <div class="stat-box">
+                                <span class="stat-num" id="profile-posts-count">0</span>
+                                <span class="stat-label">Posts</span>
+                            </div>
+                            <div class="stat-box">
+                                <span class="stat-num" id="profile-followers-count">0</span>
+                                <span class="stat-label">Followers</span>
+                            </div>
+                            <div class="stat-box">
+                                <span class="stat-num" id="profile-following-count">0</span>
+                                <span class="stat-label">Following</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Profile Posts Section -->
+                <div class="profile-feed-header">
+                    <h3>Posts</h3>
+                </div>
+                <div class="posts-feed" id="profile-posts-container">
+                    <!-- Profile posts inject dynamically -->
+                </div>
+            </section>
+        </main>
+
+        <!-- ================= RIGHT SIDEBAR WIDGETS ================= -->
+        <aside class="right-sidebar">
+            <div class="search-widget" style="visibility: hidden; margin-bottom: -40px;">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" placeholder="Search Aether..." id="search-input" onkeypress="handleSearch(event)">
+            </div>
+
+            <!-- "Who to follow" Card -->
+            <div class="widget-card follow-suggestions">
+                <div class="widget-header">
+                    <h3>Who to Follow</h3>
+                </div>
+                <div class="suggestions-list" id="suggestions-container">
+                    <!-- User suggestions inject dynamically -->
+                    <div class="loading-state-small">
+                        <div class="spinner-small"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cosmic Tech Stats Card -->
+            <div class="widget-card tech-stats">
+                <div class="widget-header">
+                    <h3>Cosmic Stats</h3>
+                </div>
+                <div class="stats-list">
+                    <div class="stat-row">
+                        <span class="stat-name"><i class="fa-solid fa-server"></i> Engine</span>
+                        <span class="stat-val">Django 6.0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-name"><i class="fa-solid fa-database"></i> Database</span>
+                        <span class="stat-val">SQLite3</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-name"><i class="fa-solid fa-circle-nodes"></i> UI Theme</span>
+                        <span class="stat-val">Glassmorphism</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- ================= MODALS & OVERLAYS ================= -->
+
+    <!-- Authentication Overlay Modal -->
+    <div class="modal-overlay" id="auth-modal" style="display: none;">
+        <div class="glass-modal auth-modal-card">
+            <button class="btn-close-modal" onclick="closeModal('auth-modal')"><i class="fa-solid fa-xmark"></i></button>
+            
+            <div class="auth-tabs">
+                <button class="auth-tab active" id="tab-login-btn" onclick="toggleAuthTab('login')">Sign In</button>
+                <button class="auth-tab" id="tab-register-btn" onclick="toggleAuthTab('register')">Sign Up</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="auth-form active" onsubmit="handleLoginSubmit(event)">
+                <div class="form-group">
+                    <label for="login-username">Username</label>
+                    <div class="input-wrapper">
+                        <i class="fa-regular fa-user"></i>
+                        <input type="text" id="login-username" required placeholder="Enter username...">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-lock"></i>
+                        <input type="password" id="login-password" required placeholder="Enter password...">
+                    </div>
+                </div>
+                <div class="auth-error-message" id="login-error"></div>
+                <button type="submit" class="btn btn-primary w-full">Sign In to Universe</button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="register-form" class="auth-form" onsubmit="handleRegisterSubmit(event)">
+                <div class="form-group">
+                    <label for="reg-username">Username</label>
+                    <div class="input-wrapper">
+                        <i class="fa-regular fa-user"></i>
+                        <input type="text" id="reg-username" required placeholder="Pick a cosmic username...">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="reg-email">Email Address</label>
+                    <div class="input-wrapper">
+                        <i class="fa-regular fa-envelope"></i>
+                        <input type="email" id="reg-email" required placeholder="Enter your email...">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="reg-password">Password</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-lock"></i>
+                        <input type="password" id="reg-password" required placeholder="Choose password...">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="reg-bio">Cosmic Bio (Optional)</label>
+                    <div class="input-wrapper">
+                        <i class="fa-regular fa-comment-dots"></i>
+                        <textarea id="reg-bio" placeholder="Tell the universe about yourself..." rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="reg-avatar">Avatar Image URL / Seed (Optional)</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <input type="text" id="reg-avatar" placeholder="Avatar URL, or text seed to auto-generate...">
+                    </div>
+                </div>
+                <div class="auth-error-message" id="register-error"></div>
+                <button type="submit" class="btn btn-primary w-full">Create Account</button>
+            </form>
+
+            <div class="auth-modal-footer">
+                <button class="btn btn-link" onclick="closeModal('auth-modal')">Browse as Guest</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Compose Post Modal (Floating button target) -->
+    <div class="modal-overlay" id="compose-modal" style="display: none;">
+        <div class="glass-modal compose-modal-card">
+            <header class="modal-header">
+                <h3>Create a Cosmic Vibe</h3>
+                <button class="btn-close-modal" onclick="closeModal('compose-modal')"><i class="fa-solid fa-xmark"></i></button>
+            </header>
+            <div class="card-body">
+                <textarea id="modal-post-text" placeholder="Share your cosmic coordinates..." rows="4"></textarea>
+                
+                <div class="url-input-box mt-3">
+                    <i class="fa-solid fa-image"></i>
+                    <input type="url" id="modal-post-image" placeholder="Image URL (optional)..." oninput="previewModalPostImage()">
+                </div>
+                <div class="image-preview-box" id="modal-image-preview-box" style="display: none;">
+                    <img src="" id="modal-image-preview-img" alt="Post Image Preview">
+                </div>
+
+                <div class="modal-footer-actions">
+                    <button class="btn btn-outline" onclick="closeModal('compose-modal')">Cancel</button>
+                    <button class="btn btn-primary" onclick="submitNewPost('modal-post-text', 'modal-post-image', 'modal')">Publish</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Edit Modal -->
+    <div class="modal-overlay" id="edit-profile-modal" style="display: none;">
+        <div class="glass-modal edit-profile-modal-card">
+            <header class="modal-header">
+                <h3>Edit Profile</h3>
+                <button class="btn-close-modal" onclick="closeModal('edit-profile-modal')"><i class="fa-solid fa-xmark"></i></button>
+            </header>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="edit-bio">Bio</label>
+                    <textarea id="edit-bio" rows="3" placeholder="Tell the universe about yourself..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="edit-avatar">Avatar Image URL (or seed)</label>
+                    <input type="text" id="edit-avatar" placeholder="Avatar URL, or seed to auto-generate...">
+                </div>
+                <div class="edit-profile-error" id="edit-profile-error"></div>
+            </div>
+            <footer class="modal-footer-actions">
+                <button class="btn btn-outline" onclick="closeModal('edit-profile-modal')">Cancel</button>
+                <button class="btn btn-primary" onclick="submitProfileUpdate()">Save Changes</button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Toast Notification System -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Javascript Logic -->
+    <script src="{% static 'social_app/app.js' %}"></script>
+</body>
+</html>
